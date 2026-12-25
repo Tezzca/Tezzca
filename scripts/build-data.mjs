@@ -139,7 +139,7 @@ const themes = palettes.map((t) => ({
   slug: slug(t.name),
   name: t.name,
   description: t.description,
-  image: `/site/assets/themes/${slug(t.name)}.svg`,
+  image: `assets/themes/${slug(t.name)}.svg`,
   palette: t.ansi.slice(0, 8),
   repo: `https://github.com/${OWNER}`,
   included: true,
