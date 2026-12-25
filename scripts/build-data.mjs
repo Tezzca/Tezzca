@@ -62,6 +62,9 @@ function syncIdentity() {
     .replace(/<a href="https:\/\/github\.com\/[^"]*" rel="me">github<\/a>/, `<a href="${ghUrl}" rel="me">github</a>`)
     .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — ${tagline}</h1>`)
     .replace(/<p class="note" aria-hidden="true">\/\/ [^<]*<\/p>/, `<p class="note" aria-hidden="true">// ${tagline}</p>`);
+  // keep relative paths for GitHub Pages project sites
+  idx = idx.replace(/href="\/(favicon\.svg|intros\/shared\/frame\.css|site\/)/g, (m,p1)=>`href="${p1}`);
+  idx = idx.replace(/href="\/"/g, 'href="./"');
   write("index.html", idx);
 
   // site/index.html
@@ -73,11 +76,15 @@ function syncIdentity() {
     .replace(/<a href="https:\/\/github\.com\/[^"]*" rel="me">github<\/a>/, `<a href="${ghUrl}" rel="me">github</a>`)
     .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — work, projects, talks and themes.</h1>`)
     .replace(/<span class="bar-title">[^<]*<\/span>/, `<span class="bar-title">${barTitle}</span>`);
+  sIdx = sIdx.replace(/href="\/(favicon\.svg|intros\/shared\/frame\.css)"/g, (m,p1)=>`href="../${p1}"`);
+  sIdx = sIdx.replace(/href="\/"/g, 'href="../"');
   write("site/index.html", sIdx);
 
   // glimpse.js
   let glimpse = read("glimpse.js");
   glimpse = glimpse.replace(/const NOTE_TEXT = "[^"]*";/, `const NOTE_TEXT = "// ${ID.tagline.replace(/"/g, '\\"')}";`);
+  glimpse = glimpse.replace('from "/intros/shared/common.js"', 'from "./intros/shared/common.js"');
+  glimpse = glimpse.replace("navigator.sendBeacon?.(\"/api/seen\")", "navigator.sendBeacon?.(\"api/seen\")");
   write("glimpse.js", glimpse);
 
   // site/terminal.js
