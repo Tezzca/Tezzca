@@ -332,10 +332,25 @@ const aboutLines = [
   CONFIG.about.bio,
   ...(CONFIG.about.extra ? ["", CONFIG.about.extra] : []),
   "",
+  "## focus",
+  "Active Directory · Web · Malware dev (learning)",
+  "",
+  "## languages",
+  "C · C++ · Python · Bash · JavaScript (basics) · SQL",
+  "",
   ...CONFIG.links.filter((l) => !l.url.startsWith("mailto:")).map((l) => `[${l.label}](${l.url})`),
 ];
 const about = { repo: OWNER, lines: aboutLines };
 const themeThumbs = Object.fromEntries(themes.map((t) => [t.slug, `assets/themes/${t.slug}.svg`]));
+const writeups = (fs.existsSync(path.join(ROOT, 'site/writeups')) ? fs.readdirSync(path.join(ROOT, 'site/writeups')).filter(f=>f.endsWith('.md')).sort() : []).map((file) => {
+  const raw = fs.readFileSync(path.join(ROOT, 'site/writeups', file), 'utf8');
+  const lines = raw.replace(/\r\n/g, '\n').split('\n');
+  const title = (lines.find(l=>l.startsWith('# ')) || '# ' + file.replace(/\.md$/,'')).replace(/^# /,'').trim();
+  const date = (lines.find(l=>l.toLowerCase().startsWith('> date:')) || '').replace(/^> date:\s*/i,'').trim() || null;
+  const summary = (lines.find(l=>l.trim() && !l.startsWith('#') && !l.startsWith('>') && !l.startsWith('|') && !l.startsWith('-') && !l.startsWith('```')) || '').trim().slice(0, 180);
+  return { slug: file.replace(/\.md$/, ''), file, title, date, summary, lines };
+});
+
 write("site/content.json", {
   owner: OWNER,
   fetchedAt: iso,
@@ -346,6 +361,7 @@ write("site/content.json", {
   themeThumbs,
   work: CONFIG.work || [],
   talks: CONFIG.talks || [],
+  writeups,
   links: CONFIG.links || [],
   more: MORE,
 });

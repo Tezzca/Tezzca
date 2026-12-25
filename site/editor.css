@@ -1926,3 +1926,13 @@ a.md-link:hover {
 .term-shot .frame:focus-within img {
   filter: none;
 }
+
+
+/* writeups */
+.writeup-list { display:flex; flex-direction:column; gap:10px; padding:8px 0 18px; }
+.writeup-pick { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:12px 14px; border:1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color:inherit; text-align:left; border-radius:6px; cursor:pointer; transition: border-color .15s, background .15s, transform .15s; }
+.writeup-pick:hover, .writeup-pick:focus-visible { border-color: var(--accent, #8de37a); background: rgba(255,255,255,0.05); transform: translateY(-1px); outline:none; }
+.writeup-pick-title { font: 500 14px/1.4 "Plex Mono", ui-monospace, monospace; color: var(--ink); }
+.writeup-pick-meta { font: 400 11px/1.4 "Plex Mono", ui-monospace, monospace; color: var(--dim); }
+.t-fn { color: var(--fn, var(--accent)); }
+.t-ty { color: var(--ty, var(--kw)); }

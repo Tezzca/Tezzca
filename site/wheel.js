@@ -323,6 +323,20 @@ function paintTile(kind, { colors, palettes, stack, wordmark }) {
       g.fillStyle = theme.fg;
       g.fillRect(k * sw + sw * 0.3, h * 0.3, Math.max(1, sw * 0.4), 2);
     });
+  } else if (kind === "writeups") {
+    g.strokeStyle = `rgba(${colors.ink},0.18)`;
+    g.lineWidth = 0.8;
+    for (let y = 10; y < h - 10; y += 7) {
+      g.beginPath(); g.moveTo(14, y); g.lineTo(w - 14, y); g.stroke();
+    }
+    g.fillStyle = `rgba(${colors.ink},0.82)`;
+    g.font = '700 18px "Instrument Serif", serif';
+    g.fillText('write', 14, 28);
+    g.fillStyle = `rgb(${colors.accent})`;
+    g.fillRect(14, 34, 26, 2);
+    g.fillStyle = `rgba(${colors.ink},0.45)`;
+    g.font = '9px "Plex Mono", monospace';
+    g.fillText('.md', 44, 36);
   }
   return canvas.toDataURL("image/png");
 }

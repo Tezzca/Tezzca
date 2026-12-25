@@ -77,8 +77,8 @@ const chroma = (value) => Math.hypot(lab(value)[1], lab(value)[2]);
 const mix = (a, b, t) => `#${hex(a).map((v, n) => Math.round(v * (1 - t) + hex(b)[n] * t).toString(16).padStart(2, "0")).join("")}`;
 
 const DEFAULT_THEME = "blackmoney";
-const THEME_KEY = "portfolio.scheme";
-const WORM_KEY = "portfolio.worm";
+const THEME_KEY = "tezca-portfolio.scheme";
+const WORM_KEY = "tezca-portfolio.worm";
 let currentTheme = DEFAULT_THEME;
 let openEntry = null;
 let booted = false;
@@ -140,13 +140,15 @@ const about = (() => {
 const MORE = new Set(content.more || []);
 const OMARCHY = new Set();
 const projectEntries = content.projects.map((project) => ({ id: project.repo, label: project.repo, kind: "project", data: project, parent: MORE.has(project.repo) ? "more" : OMARCHY.has(project.repo) ? "omarchy" : null }));
-const children = projectEntries.filter((entry) => entry.parent);
+const writeupEntries = (content.writeups || []).map((w) => ({ id: w.slug, label: w.slug, kind: "writeup", data: w, parent: "writeups" }));
+const children = [...projectEntries.filter((entry) => entry.parent), ...writeupEntries];
 const childrenOf = (id) => children.filter((entry) => entry.parent === id);
 const shipped = themes.filter((theme) => theme.included);
 const entries = [
   { id: "about", label: "whoami", kind: "about", tile: "about" },
   ...projectEntries.filter((entry) => !entry.parent),
   { id: "work", label: "work/", kind: "work", tile: "work" },
+  ...((content.writeups || []).length ? [{ id: "writeups", label: "writeups/", kind: "writeups", tile: "writeups" }] : []),
   { id: "talks", label: "talks/", kind: "talks", tile: "talks" },
   ...(childrenOf("more").length ? [{ id: "more", label: "more/", kind: "more" }] : []),
   ...(stack ? [{ id: "stack", label: "stack/", kind: "stack", tile: "stack" }] : []),
@@ -500,6 +502,73 @@ function talksSpec() {
   };
 }
 
+
+function writeupsSpec() {
+  const list = content.writeups || [];
+  const out = list.flatMap((w) => [
+    { segments: [[(w.date || "htb").padEnd(12), "t-dim"], [w.title, "t-key"], ["  · ", "t-dim"], [w.slug + ".md", "t-dim"]] },
+    { segments: [[" ".repeat(12)], [w.summary || ""]], className: "t-hang" },
+  ]);
+  return {
+    cwd: "~/writeups",
+    branch: null,
+    blocks: [
+      { cmd: "fetch writeups/", out: [fact("writeups", list.length), fact("focus", "AD / web / lab notes")] },
+      { cmd: "ls -1 writeups/", out },
+      {
+        cmd: "open writeups/<name>",
+        mount(host) {
+          const list = content.writeups || [];
+          const wrap = make('div','writeup-list');
+          list.forEach((w) => {
+            const btn = make('button','writeup-pick');
+            btn.type = 'button';
+            const t = make('span','writeup-pick-title', w.title);
+            const m = make('span','writeup-pick-meta', (w.date || 'HTB') + ' · ' + w.slug + '.md');
+            btn.append(t,m);
+            btn.addEventListener('click', () => goTo(entries.find((e) => e.kind === 'writeup' && e.id === w.slug)));
+            wrap.append(btn);
+          });
+          host.append(wrap);
+          return () => wrap.remove();
+        },
+      },
+    ],
+  };
+}
+
+function writeupSpec(w) {
+  return {
+    cwd: `~/writeups/${w.slug}`,
+    branch: null,
+    blocks: [
+      { cmd: `cd ~/writeups && open ${w.slug}.md`, out: [
+          { segments: [["← back to writeups", "", "#writeups"], ["   (or click writeups/ in the panel)", "t-dim"]] },
+          { segments: [["portfolio: ", "t-dim"], ["Tezca — AD / web pentest · maldev learning · HTB #5 SG", "t-key"]] },
+        ], mount(host) {
+          const a = host.querySelector('a');
+          if (a) a.addEventListener('click', (e) => { e.preventDefault(); goTo(entries.find(x=>x.id==='writeups')); });
+        } },
+      { cmd: `cat ${w.slug}.md`, out: w.lines.map((line) => {
+          const link = line.match(/\[([^\]]+)\]\(([^)]+)\)/);
+          if (line.startsWith('# ')) return { segments: [[line.slice(2), 't-key']] };
+          if (line.startsWith('## ')) return { segments: [[line.slice(3), 't-fn']] };
+          if (line.startsWith('### ')) return { segments: [[line.slice(4), 't-ty']] };
+          if (line.startsWith('> ')) {
+            const m = line.slice(2).match(/^(.*)\[([^\]]+)\]\(([^)]+)\)(.*)$/);
+            if (m) return { segments: [[m[1], 't-dim'], [m[2], '', m[3]], [m[4], 't-dim']] };
+            return { segments: [[line.slice(2), 't-dim']] };
+          }
+          if (line.startsWith('- ')) return { segments: [['• ' + line.slice(2)]] };
+          if (line.startsWith('|')) return { segments: [[line, 't-dim']] };
+          if (line.startsWith('```')) return { segments: [[line, 't-dim']] };
+          if (/^\s{2,}/.test(line) || /^(export|nxc|sudo|hashcat|evil-winrm|bloodyAD|kinit|python3?|nc|type|curl|sqlcmd|impacket|certipy|bloodyAD|rlwrap|xfreerdp|smbclient|ldapsearch)\b/.test(line)) return { segments: [[line, 'md-code']] };
+          if (link && line.trim() === link[0]) return { segments: [[link[1], '', link[2]]] };
+          return { segments: [line] };
+        }) },
+    ],
+  };
+}
 function moreSpec() {
   const list = childrenOf("more").map((entry) => entry.data);
   const stars = list.reduce((sum, project) => sum + (project.stars || 0), 0);
@@ -541,8 +610,10 @@ function textOf(entry) {
   if (entry.kind === "more") return childrenOf("more").map((child) => `${child.data.repo} ${child.data.description || ""}`).join(" ");
   if (entry.kind === "project") return [entry.data.repo, entry.data.description, entry.data.language, entry.data.lines.join(" ")].join(" ");
   if (entry.kind === "about") return content.about.lines.join(" ");
+  if (entry.kind === "writeups") return (content.writeups || []).map((w) => `${w.title} ${w.summary || ''}`).join(" ");
+  if (entry.kind === "writeup") return [entry.data.title, ...(entry.data.lines || [])].join(" ");
   if (entry.kind === "themes") return themes.map((theme) => `${theme.name} ${theme.description}`).join(" ");
-  return [...stack.languages, ...stack.tools, ...(stack.ai || []), ...stack.site].map((item) => item.name).join(" ");
+  return [...(stack?.languages||[]), ...(stack?.tools||[]), ...(stack?.ai || []), ...(stack?.site||[])].map((item) => item.name).join(" ");
 }
 
 function barView(entry) {
@@ -551,10 +622,12 @@ function barView(entry) {
     return [["STARS", fmt(p.stars)], ["FORKS", fmt(p.forks ?? 0)], ["WATCH", fmt(p.watchers ?? 0)]];
   }
   if (entry.kind === "themes") return [["THEMES", String(themes.length)], ["BUILT-IN", String(themes.filter((theme) => theme.included).length)]];
-  if (entry.kind === "work") return [["ROLES", String((content.work || []).filter((item) => item.kind !== "talk").length)], ["SINCE", "2021"], ["NOW", "ALBY"]];
-  if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)], ["COUNTRIES", "4"], ["SINCE", "2022"]];
+  if (entry.kind === "work") return [["ROLES", String((content.work || []).filter((item) => item.kind !== "talk").length)], ["FOCUS", "AD/WEB"] ];
+  if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)]];
   if (entry.kind === "more") return [["PROJECTS", String(childrenOf("more").length)]];
-  if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)], ["AI", String(stack.ai?.length ?? 0)]];
+  if (entry.kind === "writeups") return [["WRITEUPS", String((content.writeups || []).length)], ["FORMAT", "MD"]];
+  if (entry.kind === "writeup") return [["WRITEUP", "HTB"], ["TYPE", "AD"]];
+  if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)]];
   return [["REPOS", fmt(snapshot.stars.repositoryCount)], ["STARS", fmt(snapshot.stars.total)], ["FOLLOWERS", fmt(snapshot.followers)]];
 }
 
@@ -604,6 +677,18 @@ function open(entry) {
     winbar.textContent = `more/ — ${childrenOf("more").length} projects`;
     tabFile.textContent = "/more/";
     terminal.show(moreSpec());
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "writeups") {
+    const list = content.writeups || [];
+    winbar.textContent = `writeups/ — ${list.length} writeups`;
+    tabFile.textContent = "/writeups/";
+    terminal.show(writeupsSpec());
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "writeup") {
+    const w = entry.data;
+    winbar.textContent = `writeups/${w.slug}.md`;
+    tabFile.textContent = `/${w.slug}.md`;
+    terminal.show(writeupSpec(w));
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "themes") {
     const included = themes.filter((theme) => theme.included).length;

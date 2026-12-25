@@ -42,10 +42,11 @@ body {
 }
 
 body {
-  background: var(--bg);
+  background: #000;
   color: var(--ink);
   font-family: "Archivo", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  padding: 14px;
 }
 
 a,
@@ -64,22 +65,29 @@ button {
 
 .stage {
   position: relative;
-  height: 100svh;
+  height: calc(100svh - 28px);
   min-height: 560px;
   overflow: hidden;
+  border: 1px solid rgba(235, 230, 219, 0.18);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(235, 230, 219, 0.06), 0 18px 60px rgba(0, 0, 0, 0.65);
+  background: var(--bg);
 }
 
 .frame-top {
   position: absolute;
-  top: 26px;
-  left: 40px;
-  right: 40px;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding: 12px 20px;
   pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,0.38), rgba(0,0,0,0));
+  border-bottom: 1px solid rgba(235, 230, 219, 0.08);
 }
 
 .frame-top > * {
@@ -214,4 +222,48 @@ button {
     right: 16px;
     bottom: 12px;
   }
+}
+
+/* secret hover panel */
+.frame-meta { display:flex; align-items:center; gap:16px; pointer-events:auto; margin-left:auto; }
+.secret { position: relative; display:flex; align-items:center; }
+.secret-dot {
+  width: 10px; height: 10px; border-radius: 999px;
+  border: 1px solid rgba(235,230,219,0.35);
+  background: rgba(235,230,219,0.08);
+  padding: 0; cursor: pointer;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.secret-dot:hover, .secret-dot:focus-visible, .secret:hover .secret-dot {
+  background: var(--accent, #8de37a);
+  box-shadow: 0 0 0 4px rgba(141,227,122,0.08), 0 0 18px rgba(141,227,122,0.35);
+  transform: scale(1.15);
+  outline: none;
+}
+.secret-card {
+  position: absolute; top: calc(100% + 14px); right: 0;
+  width: min(280px, 72vw);
+  padding: 12px 14px;
+  border: 1px solid rgba(235,230,219,0.14);
+  border-radius: 8px;
+  background: rgba(10,10,10,0.94);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+  color: var(--ink);
+  font: 400 11px/1.7 "Plex Mono", ui-monospace, monospace;
+  opacity: 0; transform: translateY(-6px) scale(0.98);
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  z-index: 30;
+}
+.secret:hover .secret-card,
+.secret:focus-within .secret-card {
+  opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
+}
+.secret-card p { margin: 0; }
+.secret-kicker { color: var(--accent, #8de37a); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 6px !important; font-size: 10px; }
+.secret-key { color: rgba(235,230,219,0.55); display:inline-block; min-width: 96px; }
+@media (max-width: 640px) {
+  .secret-card { right: -10px; width: min(260px, 78vw); }
+  .frame-meta { gap: 10px; }
 }
